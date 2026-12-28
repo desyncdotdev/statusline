@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { render } from '../../hooks/line.ts'
-import { claudeReading, contextPercent, goLimits, lastResponse, plans } from '../opencode.ts'
+import { claudeCache, claudeReading, contextPercent, goLimits, lastResponse, plans } from '../opencode.ts'
 
 const HOUR = 3600
 const DAY = 24 * HOUR
@@ -104,4 +104,35 @@ test('responses from before a completed compaction do not count', () => {
 test('responses from the point of a revert onwards do not count', () => {
   assert.equal(lastResponse([response(1), response(2), response(3)], 'msg_2')?.id, 'msg_1')
   assert.equal(lastResponse([response(3)], 'msg_2'), undefined)
+})
+
+const OPUS = { id: 'opus', providerID: 'claude-agent', name: 'Claude Opus 5.6' }
+const cached = {
+  ...response(NOW * 1000),
+  model: OPUS,
+  tokens: { input: 0, output: 500, reasoning: 0, cache: { read: 90_000, write: 10_000 } },
+}
+const cacheRow = (cache: ReturnType<typeof claudeCache>, now: number) =>
+  render({ now, dir: '~', model: 'Opus', cache })[2]?.map(segment => segment.text).join('')
+
+test('the cache lasts an hour from the last request to Claude', () => {
+  const cache = claudeCache(cached, OPUS)
+
+  assert.equal(cacheRow(cache, NOW + 8 * 60), 'cache ✓ warm · expires 52m · cold costs +$0.78')
+  assert.equal(cacheRow(cache, NOW + 52 * 60), 'cache ▲ expires 8m · cold costs +$0.78')
+  assert.equal(cacheRow(cache, NOW + HOUR), 'cache ✕ cold · next request +$0.78')
+})
+
+test('after switching to another Claude model the cache is cold', () => {
+  const cache = claudeCache(cached, { id: 'sonnet', providerID: 'claude-agent', name: 'Claude Sonnet 5.6' })
+
+  assert.equal(cacheRow(cache, NOW), 'cache ✕ cold · next request +$0.39')
+})
+
+test('without a cache of a known lifetime there is no cache row', () => {
+  const uncached = { ...cached, tokens: { ...cached.tokens, cache: { read: 0, write: 0 } } }
+
+  assert.equal(claudeCache(cached, { id: 'glm-5.4', providerID: 'opencode-go', name: 'GLM-5.4' }), undefined)
+  assert.equal(claudeCache(uncached, OPUS), undefined)
+  assert.equal(claudeCache(undefined, OPUS), undefined)
 })

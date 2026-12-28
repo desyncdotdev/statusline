@@ -1,6 +1,7 @@
 // Turns what OpenCode knows about a session into the values of the rows.
 // `opencode-tui.tsx` collects the data and draws them.
-import { FIVE_HOURS, type Limit, type Plan, SEVEN_DAYS } from '../hooks/line.ts'
+import { FIVE_HOURS, type Limit, type Plan, type PromptCache, SEVEN_DAYS } from '../hooks/line.ts'
+import { recacheCost } from '../hooks/price.ts'
 
 type Tokens = { input: number; output: number; reasoning: number; cache: { read: number; write: number } }
 type ModelRef = { id: string; providerID: string }
@@ -103,4 +104,31 @@ export function contextPercent(tokens: Tokens | undefined, window: number | unde
   const { input, output, reasoning, cache } = tokens
 
   return ((input + output + reasoning + cache.read + cache.write) / window) * 100
+}
+
+const HOUR = 3600
+
+type Model = { id: string; providerID: string; name: string }
+
+// The Claude Agent provider names its models by family, as in `opus`, so the
+// version for the price comes from the name, as in `Claude Opus 5.6`.
+const priceId = (name: string) => name.toLowerCase().replace(/[ .]/g, '-')
+
+// OpenCode does not say how long a cache lives. Claude Agent sessions on a
+// subscription use the 1-hour cache, which each request renews. The lifetime
+// for other providers is not known, so they get no cache row. Each model has
+// a cache of its own, so after a switch the next request starts cold.
+export function claudeCache(last: Message | undefined, selected: Model | undefined): PromptCache | undefined {
+  if (!last?.tokens || selected?.providerID !== 'claude-agent') return undefined
+  const { input, cache } = last.tokens
+  if (cache.read + cache.write === 0) return undefined
+
+  const isSameModel = last.model?.providerID === selected.providerID && last.model.id === selected.id
+
+  return {
+    isWarm: isSameModel,
+    expiresAt: isSameModel ? last.time.created / 1000 + HOUR : undefined,
+    ttl: HOUR,
+    recacheUsd: recacheCost(priceId(selected.name), input + cache.read + cache.write, '1h'),
+  }
 }

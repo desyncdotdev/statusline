@@ -10,7 +10,7 @@ import { createEffect, createMemo, createSignal, For, on, onCleanup } from 'soli
 import { render } from '../hooks/line.ts'
 import { gitCommand, parsePlace, type Place } from '../hooks/place.ts'
 import type { Tone } from '../types/index.d.ts'
-import { claudeReading, contextPercent, goLimits, type GoUsage, lastResponse, plans, type Reading } from './opencode.ts'
+import { claudeCache, claudeReading, contextPercent, goLimits, type GoUsage, lastResponse, plans, type Reading } from './opencode.ts'
 
 const REFRESH_MS = 30_000
 
@@ -109,10 +109,14 @@ export default Plugin.define({
 
         return { ref, info: modelInfo(ref?.providerID, ref?.modelID) }
       })
+      const last = createMemo(() => lastResponse(messages(), session()?.revert?.messageID))
       const usedPercent = createMemo(() => {
-        const last = lastResponse(messages(), session()?.revert?.messageID)
+        const response = last()
 
-        return contextPercent(last?.tokens, modelInfo(last?.model?.providerID, last?.model?.id)?.limit.context)
+        return contextPercent(
+          response?.tokens,
+          modelInfo(response?.model?.providerID, response?.model?.id)?.limit.context,
+        )
       })
 
       const cwd = createMemo(() => currentLocation().directory)
@@ -154,6 +158,7 @@ export default Plugin.define({
           plans: plans(saved.claude?.limits ?? [], goLimits(go()), now),
           // Free models and subscriptions report no cost, so there is none to show.
           costUsd: cost > 0 ? cost : undefined,
+          cache: claudeCache(last(), info),
         })
       })
       const tone = createMemo(() => tones(context))

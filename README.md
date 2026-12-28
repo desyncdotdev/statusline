@@ -23,7 +23,7 @@ limit 5h 80% · resets 2h0m · ▲ deficit 1h0m   7d 40% · resets 3d5h · ✓ s
 cache ✓ warm · expires 52m · cold costs +$3.28
 ```
 
-The lines added and removed and the `cache` row are only in Claude Code, because the adapters for the others do not collect them.
+The lines added and removed are only in Claude Code, and the `cache` row only in Claude Code and OpenCode, because the adapters for the others do not collect them.
 
 The labels are grey and only the values carry colour. Claude Code, Codex and OpenCode use your theme's colours, and agy uses your terminal's. The context and limit percentages turn amber from 50% and red from 80%. A limit the CLI does not report is left out, and so is the `limit` row when there are none, for example without a subscription.
 
@@ -47,6 +47,8 @@ limit Go     5h 30% · resets 2h0m · ✓ surplus 1h30m   7d 40% · resets 3d5h 
 
 - **Claude** is the subscription behind the Claude Agent provider. The use comes with its responses, so the row appears after the first one and does not count what you use elsewhere until the next. All sessions, including subagents, share the latest reading.
 - **Go** is [OpenCode Go](https://opencode.ai/docs/go). The row appears once you have a Go subscription and sign in with your OpenCode account through `/connect`.
+
+The `cache` row shows for models of the Claude Agent provider. OpenCode does not report how long a cache lives, so the row counts an hour from the last request, the lifetime that Claude Agent sessions on a subscription use. It turns cold when you select another model, since each model has its own cache. It does not say why a request missed the cache. For other providers the lifetime is not known, so there is no row.
 
 The cost is left out while OpenCode reports none, as it does for free models and subscriptions.
 
@@ -96,17 +98,17 @@ Then start a new conversation with `/new`, or start `codex` again. A conversatio
 This needs OpenCode 2. In a terminal:
 
 ```sh
-opencode plugin add github:desyncdotdev/statusline#main
+opencode plugin add 'github:desyncdotdev/statusline#semver:0.x'
 ```
 
-The line shows at the bottom of the screen. To remove it, run `opencode plugin remove github:desyncdotdev/statusline#main`.
+The line shows at the bottom of the screen. To remove it, run `opencode plugin remove 'github:desyncdotdev/statusline#semver:0.x'`.
 
 ### Update
 
 - **Claude Code:** run `claude plugin marketplace update statusline` and `claude plugin update statusline@statusline`, then restart Claude Code. To have it update on its own, turn on auto-update for the marketplace in `/plugin`.
 - **Antigravity CLI:** run the `agy plugin install` command again. Your `/statusline` setting stays.
 - **Codex CLI:** it updates on its own when it starts. To update right away, run `codex plugin marketplace upgrade statusline`. Then start a new conversation.
-- **OpenCode:** it follows `main` and updates on its own. To update right away, run `opencode plugin update`.
+- **OpenCode:** it follows the releases of the major version you installed, and updates on its own. To update right away, run `opencode plugin update`.
 
 ## Develop
 
