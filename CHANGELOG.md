@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/desyncdotdev/statusline/compare/v0.9.0...v0.9.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* let OpenCode update the plugin on its own ([#56](https://github.com/desyncdotdev/statusline/issues/56)) ([db60f4c](https://github.com/desyncdotdev/statusline/commit/db60f4cb03c239761f1510d8b3061b346b96923c))
+
 ## [0.9.0](https://github.com/desyncdotdev/statusline/compare/v0.8.0...v0.9.0) (2026-12-28)
 
 
