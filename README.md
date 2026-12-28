@@ -1,6 +1,6 @@
 # statusline
 
-A status line under the prompt of four coding CLIs:
+A status line for four coding CLIs:
 
 - [Claude Code](#claude-code)
 - [Antigravity CLI (`agy`)](#antigravity-cli)
@@ -34,7 +34,7 @@ How often the line refreshes depends on the CLI:
 - **Claude Code:** after each model request and tool call, and every 30 seconds.
 - **agy:** when the agent's state changes. While agy is idle, the times stand still.
 - **Codex:** about every second.
-- **OpenCode:** as the session changes, and every 30 seconds.
+- **OpenCode:** as the session changes, after each run, and every 30 seconds.
 
 In agy, the `limit` row shows the quota that the current model uses: one for Gemini models, and one that all other models share.
 
@@ -45,10 +45,10 @@ limit Claude 5h 8% · resets 1h26m · ✓ surplus 1h26m   7d 72% · resets 16h �
 limit Go     5h 30% · resets 2h0m · ✓ surplus 1h30m   7d 40% · resets 3d5h · ✓ surplus 23h   31d 50% · resets 10d0h · ✓ surplus 5d12h
 ```
 
-- **Claude** is the subscription behind the Claude Agent provider. The use comes with its responses, so the row appears after the first one and does not count what you use elsewhere until the next. All sessions share the latest reading.
-- **Go** is [OpenCode Go](https://opencode.ai/docs/go). The row appears once you sign in with your OpenCode account through `/connect`, and updates every 30 seconds.
+- **Claude** is the subscription behind the Claude Agent provider. The use comes with its responses, so the row appears after the first one and does not count what you use elsewhere until the next. All sessions, including subagents, share the latest reading.
+- **Go** is [OpenCode Go](https://opencode.ai/docs/go). The row appears once you have a Go subscription and sign in with your OpenCode account through `/connect`.
 
-The cost is left out for models without a price, such as those of the Claude Agent provider.
+The cost is left out while OpenCode reports none, as it does for free models and subscriptions.
 
 Claude Code reads the rate-limit use from each session's own API responses. Your sessions share their latest reading with each other, so a session you are not using shows the use from your other sessions within 30 seconds, and a new session shows it before its first request. A window whose reset time has passed is left out until a session reads it again.
 

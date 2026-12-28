@@ -2,11 +2,15 @@
 // `opencode-tui.tsx` collects the data and draws them.
 import { FIVE_HOURS, type Limit, type Plan, SEVEN_DAYS } from '../hooks/line.ts'
 
-type Tokens = { input: number; cache: { read: number; write: number } }
+type Tokens = { input: number; output: number; reasoning: number; cache: { read: number; write: number } }
+type ModelRef = { id: string; providerID: string }
 
 export type Message = {
+  id: string
   type: string
+  status?: string
   time: { created: number }
+  model?: ModelRef
   tokens?: Tokens
   native?: Record<string, unknown>
 }
@@ -32,7 +36,7 @@ function claudeLimits(native: Message['native']): Limit[] {
   })
 }
 
-export function claudeReading(messages: readonly Message[]): Reading | undefined {
+export function claudeReading(messages: readonly Pick<Message, 'time' | 'native'>[]): Reading | undefined {
   let newest: Reading | undefined
   for (const { native, time } of messages) {
     if (newest && time.created <= newest.at) continue
@@ -81,16 +85,22 @@ export function plans(claude: Limit[], go: Limit[], now: number): Plan[] {
   ]
 }
 
-// The prompt of the last request, which is what fills the context window.
-export function contextPercent(messages: readonly Message[], window: number | undefined): number | undefined {
-  if (!window) return undefined
+// The response whose tokens fill the context window: the latest one since the
+// last compaction and before the point the session is reverted to. OpenCode
+// picks the same one for its own context figure, so the two agree.
+export function lastResponse(messages: readonly Message[], revertedTo?: string) {
+  const sorted = messages.toSorted((a, b) => a.time.created - b.time.created)
+  const boundary = sorted.findIndex(({ id }) => id === revertedTo)
+  if (revertedTo !== undefined && boundary < 0) return undefined
+  const kept = boundary < 0 ? sorted : sorted.slice(0, boundary)
+  const compaction = kept.findLastIndex(({ type, status }) => type === 'compaction' && status === 'completed')
 
-  let last: { at: number; tokens: Tokens } | undefined
-  for (const { type, tokens, time } of messages) {
-    if (type === 'assistant' && tokens && (!last || time.created > last.at)) last = { at: time.created, tokens }
-  }
-  if (!last) return undefined
-  const { input, cache } = last.tokens
+  return kept.slice(compaction + 1).findLast(({ type, tokens }) => type === 'assistant' && tokens)
+}
 
-  return ((input + cache.read + cache.write) / window) * 100
+export function contextPercent(tokens: Tokens | undefined, window: number | undefined): number | undefined {
+  if (!tokens || !window) return undefined
+  const { input, output, reasoning, cache } = tokens
+
+  return ((input + output + reasoning + cache.read + cache.write) / window) * 100
 }

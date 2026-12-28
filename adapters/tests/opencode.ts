@@ -2,16 +2,17 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { render } from '../../hooks/line.ts'
-import { claudeReading, contextPercent, goLimits, plans } from '../opencode.ts'
+import { claudeReading, contextPercent, goLimits, lastResponse, plans } from '../opencode.ts'
 
 const HOUR = 3600
 const DAY = 24 * HOUR
 const NOW = Date.UTC(2026, 11, 28, 10) / 1000
 
 const response = (created: number, utilization?: number) => ({
+  id: `msg_${created}`,
   type: 'assistant',
   time: { created },
-  tokens: { input: 2, cache: { read: 40_000, write: created } },
+  tokens: { input: 2, output: 1, reasoning: 1, cache: { read: 40_000, write: created } },
   native:
     utilization === undefined
       ? undefined
@@ -73,7 +74,34 @@ test('a month that ends on the 31st starts on the last day of a shorter one', ()
   assert.equal(monthly?.seconds, 31 * DAY)
 })
 
-test('the context use comes from the prompt of the last request', () => {
-  assert.equal(contextPercent([response(1), response(9_998)], 200_000), 25)
-  assert.equal(contextPercent([], 200_000), undefined)
+test('one plan on its own has one space after its name', () => {
+  assert.match(rows(claudeReading([response(1, 0.8)]))[0] ?? '', /^limit Claude 5h /)
+  assert.match(rows(undefined, GO)[0] ?? '', /^limit Go 5h /)
+})
+
+const compaction = (created: number, status: string) => ({
+  id: `msg_${created}`,
+  type: 'compaction',
+  status,
+  time: { created },
+})
+
+test('the context use comes from all tokens of the last response', () => {
+  const last = lastResponse([response(9_996), response(1)])
+
+  assert.equal(last?.id, 'msg_9996')
+  assert.equal(contextPercent(last?.tokens, 200_000), 25)
+  assert.equal(contextPercent(undefined, 200_000), undefined)
+  assert.equal(contextPercent(last?.tokens, undefined), undefined)
+})
+
+test('responses from before a completed compaction do not count', () => {
+  assert.equal(lastResponse([response(1), compaction(2, 'completed')]), undefined)
+  assert.equal(lastResponse([response(1), compaction(2, 'failed')])?.id, 'msg_1')
+  assert.equal(lastResponse([response(1), compaction(2, 'completed'), response(3)])?.id, 'msg_3')
+})
+
+test('responses from the point of a revert onwards do not count', () => {
+  assert.equal(lastResponse([response(1), response(2), response(3)], 'msg_2')?.id, 'msg_1')
+  assert.equal(lastResponse([response(3)], 'msg_2'), undefined)
 })
