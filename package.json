@@ -1,6 +1,6 @@
 {
   "name": "statusline",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Status line for Claude Code, Antigravity CLI, Codex CLI and OpenCode, with the directory, git branch, model, context use, rate-limit pace and session cost",
   "private": true,
   "type": "module",
