@@ -5,6 +5,9 @@ export type RateWindow = { percentUsed: number; resetsAt: number }
 // A rate-limit window and how long it lasts, in seconds.
 export type Limit = RateWindow & { seconds: number }
 
+// A subscription with its own limits, for a CLI that can use several at once.
+export type Plan = { name: string; limits: Limit[] }
+
 // The main conversation's prompt cache. Times are in seconds: `expiresAt` is
 // absent when nothing is cached, and `ttl` is how long an entry lives.
 // `recacheUsd` is what a cold cache adds to the next request, and `missed`
@@ -29,6 +32,7 @@ export type Snapshot = {
   effort?: string
   contextPercent?: number
   limits?: Limit[]
+  plans?: Plan[]
   costUsd?: number
   cache?: PromptCache
 }
@@ -120,6 +124,10 @@ function windowSegments(w: Limit, now: number): Segment[] {
     { text: formatDuration(w.resetsAt - now, withMinutes) },
     ...(pace ? [DOT, pace] : []),
   ]
+}
+
+function limitSegments(limits: Limit[], now: number): Segment[] {
+  return limits.flatMap((limit, i) => [...(i > 0 ? [GAP] : []), ...windowSegments(limit, now)])
 }
 
 // Under an hour the cache's time left reads as minutes alone, as in `52m`.
@@ -219,8 +227,14 @@ export function render(s: Snapshot): Row[] {
   ]
 
   // Off a subscription there are no rate-limit windows, so no limit row.
-  const windows = (s.limits ?? []).map(limit => windowSegments(limit, s.now))
-  if (windows.length > 0) rows.push([label('limit'), ...windows.flatMap((w, i) => (i > 0 ? [GAP, ...w] : w))])
+  if (s.limits?.length) rows.push([label('limit'), ...limitSegments(s.limits, s.now)])
+
+  // Each plan gets a row that starts with its name, padded so the windows line up.
+  const plans = (s.plans ?? []).filter(plan => plan.limits.length > 0)
+  const width = Math.max(0, ...plans.map(plan => plan.name.length))
+  for (const { name, limits } of plans) {
+    rows.push([label('limit'), { text: `${name.padEnd(width)}  ` }, ...limitSegments(limits, s.now)])
+  }
 
   // Before the first response nothing is cached, so no cache row.
   const cache = s.cache && cacheSegments(s.cache, s.now)

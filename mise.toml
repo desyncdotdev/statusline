@@ -10,5 +10,5 @@ description = "Validate the marketplace and the plugin"
 run = "claude plugin validate ."
 
 [tasks.test]
-description = "Run the tests of the plugin and of the agy and Codex adapters"
+description = "Run the tests of the plugin and of the agy, Codex and OpenCode adapters"
 run = ["claude plugin test .", "node --test adapters/tests/*.ts"]
