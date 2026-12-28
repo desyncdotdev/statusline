@@ -1,10 +1,11 @@
 # statusline
 
-A status line under the prompt of three coding CLIs:
+A status line for four coding CLIs:
 
 - [Claude Code](#claude-code)
 - [Antigravity CLI (`agy`)](#antigravity-cli)
 - [Codex CLI](#codex-cli)
+- [OpenCode](#opencode)
 
 It shows:
 
@@ -22,9 +23,9 @@ limit 5h 80% · resets 2h0m · ▲ deficit 1h0m   7d 40% · resets 3d5h · ✓ s
 cache ✓ warm · expires 52m · cold costs +$3.28
 ```
 
-The lines added and removed and the `cache` row are only in Claude Code, because the other two do not report them.
+The lines added and removed and the `cache` row are only in Claude Code, because the adapters for the others do not collect them.
 
-The labels are grey and only the values carry colour. Claude Code and Codex use your theme's colours, and agy uses your terminal's. The context and limit percentages turn amber from 50% and red from 80%. A limit the CLI does not report is left out, and so is the `limit` row when there are none, for example without a subscription.
+The labels are grey and only the values carry colour. Claude Code, Codex and OpenCode use your theme's colours, and agy uses your terminal's. The context and limit percentages turn amber from 50% and red from 80%. A limit the CLI does not report is left out, and so is the `limit` row when there are none, for example without a subscription.
 
 The `cache` row turns amber for the last sixth of the cache's lifetime, which is 10 minutes of a 1-hour cache or 50 seconds of a 5-minute one (`▲ expires 8m`), and red once it has expired (`✕ cold · next request +$3.28`). After a request that missed the cache, the row says why until your next prompt, for example `missed: model changed` or `missed: expired`. When the cache expires, the next request writes the whole context to the cache again instead of reading it from there. The extra cost is the difference between the two, at the list prices for the model in [`hooks/price.ts`](hooks/price.ts). It is an estimate, and on a subscription it is what the API would charge, not what you pay. A model missing from that table gets no cost. The row appears after the first response, once something is cached.
 
@@ -33,8 +34,21 @@ How often the line refreshes depends on the CLI:
 - **Claude Code:** after each model request and tool call, and every 30 seconds.
 - **agy:** when the agent's state changes. While agy is idle, the times stand still.
 - **Codex:** about every second.
+- **OpenCode:** as the session changes, after each run, and every 30 seconds.
 
 In agy, the `limit` row shows the quota that the current model uses: one for Gemini models, and one that all other models share.
+
+In OpenCode, each plan you have connected gets its own `limit` row, whichever model you are using:
+
+```text
+limit Claude 5h 8% · resets 1h26m · ✓ surplus 1h26m   7d 72% · resets 16h · ✓ surplus 16h
+limit Go     5h 30% · resets 2h0m · ✓ surplus 1h30m   7d 40% · resets 3d5h · ✓ surplus 23h   31d 50% · resets 10d0h · ✓ surplus 5d12h
+```
+
+- **Claude** is the subscription behind the Claude Agent provider. The use comes with its responses, so the row appears after the first one and does not count what you use elsewhere until the next. All sessions, including subagents, share the latest reading.
+- **Go** is [OpenCode Go](https://opencode.ai/docs/go). The row appears once you have a Go subscription and sign in with your OpenCode account through `/connect`.
+
+The cost is left out while OpenCode reports none, as it does for free models and subscriptions.
 
 Claude Code reads the rate-limit use from each session's own API responses. Your sessions share their latest reading with each other, so a session you are not using shows the use from your other sessions within 30 seconds, and a new session shows it before its first request. A window whose reset time has passed is left out until a session reads it again.
 
@@ -77,11 +91,22 @@ codex plugin add statusline@statusline
 
 Then start a new conversation with `/new`, or start `codex` again. A conversation that was already open cannot find the plugin and shows "Status line unavailable". In the new one, run `/statusline`, select **Choose a status line provider** and pick `statusline`. To go back to the built-in line, select **Default status line** there.
 
+### OpenCode
+
+This needs OpenCode 2. In a terminal:
+
+```sh
+opencode plugin add github:desyncdotdev/statusline#main
+```
+
+The line shows at the bottom of the screen. To remove it, run `opencode plugin remove github:desyncdotdev/statusline#main`.
+
 ### Update
 
 - **Claude Code:** run `claude plugin marketplace update statusline` and `claude plugin update statusline@statusline`, then restart Claude Code. To have it update on its own, turn on auto-update for the marketplace in `/plugin`.
 - **Antigravity CLI:** run the `agy plugin install` command again. Your `/statusline` setting stays.
 - **Codex CLI:** it updates on its own when it starts. To update right away, run `codex plugin marketplace upgrade statusline`. Then start a new conversation.
+- **OpenCode:** it follows `main` and updates on its own. To update right away, run `opencode plugin update`.
 
 ## Develop
 
@@ -94,11 +119,14 @@ mise run test       # run the tests of the plugin and the adapters
 claude --plugin-dir .
 ```
 
-[`hooks/line.ts`](hooks/line.ts) builds the rows for all three CLIs. Each CLI has its own file that collects the values and draws the rows:
+[`hooks/line.ts`](hooks/line.ts) builds the rows for all four CLIs. Each CLI has its own file that collects the values and draws the rows:
 
 - **Claude Code:** [`hooks/register.tsx`](hooks/register.tsx), a hooks module.
 - **agy:** [`adapters/agy.ts`](adapters/agy.ts), a command that reads JSON from stdin and prints the rows in colour.
 - **Codex:** [`adapters/codex.ts`](adapters/codex.ts), an MCP server that returns the rows as a UI tree.
+- **OpenCode:** [`adapters/opencode-tui.tsx`](adapters/opencode-tui.tsx), a TUI plugin that [`package.json`](package.json) exports. [`adapters/opencode.ts`](adapters/opencode.ts) reads the values out of its data.
+
+To try a checkout in OpenCode, run `OPENCODE_CLI_CONFIG_CONTENT="{\"plugins\":[\"$PWD\"]}" opencode`.
 
 Node runs the adapters without a build step, so their imports, and those of the `hooks/` files they use, need the file extension. Only type imports can go without it.
 
