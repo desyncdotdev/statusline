@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.2](https://github.com/desyncdotdev/statusline/compare/v0.9.1...v0.9.2) (2026-12-28)
+
+
+### CI
+
+* check the workflows with arbitre ([#58](https://github.com/desyncdotdev/statusline/issues/58)) ([ca03edd](https://github.com/desyncdotdev/statusline/commit/ca03edd8904a54e8cd0e30d2ccafaf2a03cc70a1))
+
 ## [0.9.1](https://github.com/desyncdotdev/statusline/compare/v0.9.0...v0.9.1) (2026-12-28)
 
 
