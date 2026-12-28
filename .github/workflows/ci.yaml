@@ -32,6 +32,20 @@ jobs:
 
       - run: mise run test
 
+  arbitre:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Checks the workflows, with shellcheck on their scripts.
+      - uses: jdx/arbitre@e96132ce6c8d7f0053b56b652f86d8b5ae3e8ef5 # v3.1.0
+
   release:
     name: release
     if: github.event_name == 'push'
