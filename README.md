@@ -41,8 +41,8 @@ In agy, the `limit` row shows the quota that the current model uses: one for Gem
 In OpenCode, each plan you have connected gets its own `limit` row, whichever model you are using:
 
 ```text
-limit Claude  5h 8% · resets 1h26m · ✓ surplus 1h26m   7d 72% · resets 16h · ✓ surplus 16h
-limit Go      5h 30% · resets 2h0m · ✓ surplus 1h30m   7d 40% · resets 3d5h · ✓ surplus 23h   31d 50% · resets 10d0h · ✓ surplus 5d12h
+limit Claude 5h 8% · resets 1h26m · ✓ surplus 1h26m   7d 72% · resets 16h · ✓ surplus 16h
+limit Go     5h 30% · resets 2h0m · ✓ surplus 1h30m   7d 40% · resets 3d5h · ✓ surplus 23h   31d 50% · resets 10d0h · ✓ surplus 5d12h
 ```
 
 - **Claude** is the subscription behind the Claude Agent provider. The use comes with its responses, so the row appears after the first one and does not count what you use elsewhere until the next. All sessions share the latest reading.

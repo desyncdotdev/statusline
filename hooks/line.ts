@@ -233,7 +233,7 @@ export function render(s: Snapshot): Row[] {
   const plans = (s.plans ?? []).filter(plan => plan.limits.length > 0)
   const width = Math.max(0, ...plans.map(plan => plan.name.length))
   for (const { name, limits } of plans) {
-    rows.push([label('limit'), { text: `${name.padEnd(width)}  ` }, ...limitSegments(limits, s.now)])
+    rows.push([label('limit'), { text: `${name.padEnd(width)} ` }, ...limitSegments(limits, s.now)])
   }
 
   // Before the first response nothing is cached, so no cache row.

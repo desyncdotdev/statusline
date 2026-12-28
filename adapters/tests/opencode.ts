@@ -45,8 +45,8 @@ test('the newest response with limits gives the reading, in any order', () => {
 
 test('each connected plan gets its own row', () => {
   assert.deepEqual(rows(claudeReading([response(1, 0.8)]), GO), [
-    'limit Claude  5h 80% · resets 2h0m · ▲ deficit 1h0m   7d 40% · resets 3d5h · ✓ surplus 23h',
-    'limit Go      5h 30% · resets 2h0m · ✓ surplus 1h30m   7d 100% · resets 3d5h · ▲ deficit 3d5h   31d 50% · resets 10d0h · ✓ surplus 5d12h',
+    'limit Claude 5h 80% · resets 2h0m · ▲ deficit 1h0m   7d 40% · resets 3d5h · ✓ surplus 23h',
+    'limit Go     5h 30% · resets 2h0m · ✓ surplus 1h30m   7d 100% · resets 3d5h · ▲ deficit 3d5h   31d 50% · resets 10d0h · ✓ surplus 5d12h',
   ])
 })
 
