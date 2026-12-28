@@ -126,7 +126,7 @@ claude --plugin-dir .
 - **Claude Code:** [`hooks/register.tsx`](hooks/register.tsx), a hooks module.
 - **agy:** [`adapters/agy.ts`](adapters/agy.ts), a command that reads JSON from stdin and prints the rows in colour.
 - **Codex:** [`adapters/codex.ts`](adapters/codex.ts), an MCP server that returns the rows as a UI tree.
-- **OpenCode:** [`adapters/opencode-tui.tsx`](adapters/opencode-tui.tsx), a TUI plugin that [`package.json`](package.json) exports. [`adapters/opencode.ts`](adapters/opencode.ts) reads the values out of its data.
+- **OpenCode:** [`adapters/opencode-tui.tsx`](adapters/opencode-tui.tsx), a TUI plugin that [`package.json`](package.json) exports. [`adapters/opencode-server.ts`](adapters/opencode-server.ts) is an empty server part next to it, because OpenCode only updates plugins on its own when its server loads them. [`adapters/opencode.ts`](adapters/opencode.ts) reads the values out of its data.
 
 To try a checkout in OpenCode, run `OPENCODE_CLI_CONFIG_CONTENT="{\"plugins\":[\"$PWD\"]}" opencode`.
 

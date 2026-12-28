@@ -5,6 +5,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    ".": "./adapters/opencode-server.ts",
     "./tui": "./adapters/opencode-tui.tsx"
   }
 }
