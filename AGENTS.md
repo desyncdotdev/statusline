@@ -33,4 +33,4 @@ The job runs release-please as `desyncdotdev`, the GitHub App for bot actions in
 `main` is protected by a ruleset: every change goes through a PR, and PRs are squash-merged only.
 The PR title becomes the commit message on `main`, so it must be a Conventional Commit too.
 The `validate and test` job of the `ci` workflow (`.github/workflows/ci.yaml`) runs on each PR and push to `main`. The ruleset requires it to pass before a PR can merge, and auto-merge is on, so `gh pr merge --auto --squash` merges a PR once it passes.
-Run the same checks locally with `mise run validate` and `mise run test`. mise installs the `claude` version pinned in `mise.toml`; update `mise.lock` with `mise lock` when you change it.
+Run the same checks locally with `mise run validate` and `mise run test`. The `arbitre` job of the `ci` workflow checks the workflow files and their shell scripts; run the same check locally with `mise x arbitre@3.1.0 shellcheck -- arbitre`. mise installs the `claude` version pinned in `mise.toml`; update `mise.lock` with `mise lock` when you change it.
